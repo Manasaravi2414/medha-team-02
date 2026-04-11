@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Farmer App</h2>
+
+<button onclick="submitData()">Submit Crop</button>
+
+<script>
+function submitData() {
+  fetch("http://localhost:3000/add-crop", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      crop: "Tomato",
+      quantity: 50,
+      price: 10
+    })
+  }).then(() => alert("Crop Added"));
+}
+</script>
+
+</body>
+</html>
