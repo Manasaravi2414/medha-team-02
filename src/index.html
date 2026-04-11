@@ -1,0 +1,33 @@
+const express = require("express");
+const app = express();
+const cors = require("cors");
+
+app.use(cors());
+app.use(express.json());
+
+let crops = [];
+let requests = [];
+
+// Add crop
+app.post("/add-crop", (req, res) => {
+  let id = Date.now().toString();
+  crops.push({ id, ...req.body });
+  res.send("Added");
+});
+
+// Get crops
+app.get("/get-crops", (req, res) => {
+  res.json(crops);
+});
+
+// Request contact
+app.post("/request", (req, res) => {
+  requests.push({
+    id: Date.now().toString(),
+    listingId: req.body.listingId,
+    status: "pending"
+  });
+  res.send("Request sent");
+});
+
+app.listen(3000, () => console.log("Server running on port 3000"));
