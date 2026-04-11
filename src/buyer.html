@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<h2>Buyer App</h2>
+
+<button onclick="loadData()">Load Crops</button>
+
+<div id="data"></div>
+
+<script>
+function loadData() {
+  fetch("http://localhost:3000/get-crops")
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById("data").innerHTML =
+        JSON.stringify(data);
+    });
+}
+</script>
+
+</body>
+</html>
