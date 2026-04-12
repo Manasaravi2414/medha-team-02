@@ -2,7 +2,7 @@
 <html>
 <body>
 
-<h2 id="title"></h2>
+<h2 id="title">Farmer App</h2>
 
 <select id="lang" onchange="setLang()">
   <option value="en">English</option>
@@ -11,105 +11,117 @@
 </select><br><br>
 
 <select id="crop" onchange="checkOther()"></select><br><br>
-<input id="otherCrop" placeholder="Other crop" style="display:none;"><br><br>
+
+<input id="otherCrop" style="display:none;"><br><br>
 
 <input id="quantity"><br><br>
-
-<select id="unit"></select><br><br>
-
 <input id="price"><br><br>
-<input type="date" id="date"><br><br>
 <input id="phone"><br><br>
 
-<button onclick="submitCrop()" id="submitBtn"></button>
-<button onclick="speakText()">🔊</button>
-
-<hr>
-
-<h3>Accept Buyer Request</h3>
-<input id="reqId" placeholder="Enter Request ID">
-<button onclick="acceptFarmer()">Accept</button>
+<button onclick="submitCrop()" id="submitBtn">Submit</button>
 
 <script>
+
 const languages = {
-  en: { title: "Farmer App", submit: "Submit", quantity: "Quantity", price: "Price", phone: "Phone", other: "Other", unit: ["kg","quintal"], crops: ["Rice","Wheat","Maize"] },
-  te: { title: "రైతు యాప్", submit: "సమర్పించు", quantity: "పరిమాణం", price: "ధర", phone: "ఫోన్", other: "ఇతర", unit: ["కిలో","క్వింటాల్"], crops: ["Rice","Wheat","Maize"] },
-  hi: { title: "किसान ऐप", submit: "जमा करें", quantity: "मात्रा", price: "कीमत", phone: "फ़ोन", other: "अन्य", unit: ["किलो","क्विंटल"], crops: ["Rice","Wheat","Maize"] }
+  en: {
+    title: "Farmer App",
+    submit: "Submit",
+    quantity: "Quantity",
+    price: "Price",
+    phone: "Phone",
+    other: "Other",
+    otherPlaceholder: "Enter crop",
+    crops: [
+      { label: "Rice", value: "Rice" },
+      { label: "Wheat", value: "Wheat" },
+      { label: "Maize", value: "Maize" }
+    ]
+  },
+  te: {
+    title: "రైతు యాప్",
+    submit: "సమర్పించు",
+    quantity: "పరిమాణం",
+    price: "ధర",
+    phone: "ఫోన్",
+    other: "ఇతర",
+    otherPlaceholder: "పంట పేరు నమోదు చేయండి",
+    crops: [
+      { label: "బియ్యం", value: "Rice" },
+      { label: "గోధుమ", value: "Wheat" },
+      { label: "మక్క", value: "Maize" }
+    ]
+  },
+  hi: {
+    title: "किसान ऐप",
+    submit: "जमा करें",
+    quantity: "मात्रा",
+    price: "कीमत",
+    phone: "फ़ोन",
+    other: "अन्य",
+    otherPlaceholder: "फसल का नाम दर्ज करें",
+    crops: [
+      { label: "चावल", value: "Rice" },
+      { label: "गेहूं", value: "Wheat" },
+      { label: "मक्का", value: "Maize" }
+    ]
+  }
 };
 
 function setLang() {
-  const l = lang.value;
-  const d = languages[l];
+  const l = document.getElementById("lang").value;
+  const data = languages[l];
 
-  title.innerText = d.title;
-  submitBtn.innerText = d.submit;
+  document.getElementById("title").innerText = data.title;
+  document.getElementById("submitBtn").innerText = data.submit;
 
-  quantity.placeholder = d.quantity;
-  price.placeholder = d.price;
-  phone.placeholder = d.phone;
+  document.getElementById("quantity").placeholder = data.quantity;
+  document.getElementById("price").placeholder = data.price;
+  document.getElementById("phone").placeholder = data.phone;
+  document.getElementById("otherCrop").placeholder = data.otherPlaceholder;
 
-  crop.innerHTML = "";
-  d.crops.forEach(c => {
-    let o = document.createElement("option");
-    o.text = c;
-    o.value = c;
-    crop.add(o);
+  let cropSelect = document.getElementById("crop");
+  cropSelect.innerHTML = "";
+
+  data.crops.forEach(c => {
+    let opt = document.createElement("option");
+    opt.text = c.label;
+    opt.value = c.value;
+    cropSelect.add(opt);
   });
 
-  let o = document.createElement("option");
-  o.text = d.other;
-  o.value = "OTHER";
-  crop.add(o);
-
-  unit.innerHTML = "";
-  d.unit.forEach(u => {
-    let op = document.createElement("option");
-    op.text = u;
-    unit.add(op);
-  });
+  let opt = document.createElement("option");
+  opt.text = data.other;
+  opt.value = "OTHER";
+  cropSelect.add(opt);
 }
 
 function checkOther() {
-  otherCrop.style.display = crop.value === "OTHER" ? "block" : "none";
+  const val = document.getElementById("crop").value;
+  document.getElementById("otherCrop").style.display =
+    val === "OTHER" ? "block" : "none";
 }
 
 function submitCrop() {
-  let c = crop.value === "OTHER" ? otherCrop.value : crop.value;
+  let cropValue = document.getElementById("crop").value;
+
+  if (cropValue === "OTHER") {
+    cropValue = document.getElementById("otherCrop").value;
+  }
 
   fetch("http://localhost:3000/add-crop", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({
-      crop: c,
-      quantity: quantity.value,
-      unit: unit.value,
-      price: price.value,
-      phone: phone.value,
-      date: date.value
+      crop: cropValue,
+      quantity: document.getElementById("quantity").value,
+      price: document.getElementById("price").value,
+      phone: document.getElementById("phone").value
     })
   }).then(() => alert("Crop Added"));
 }
 
-function acceptFarmer() {
-  fetch("http://localhost:3000/accept", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-      requestId: reqId.value,
-      role: "farmer"
-    })
-  })
-  .then(res => res.json())
-  .then(data => alert(data.message || "Accepted"));
-}
-
-function speakText() {
-  let msg = new SpeechSynthesisUtterance("Enter your details");
-  msg.lang = "en-US";
-  speechSynthesis.speak(msg);
-}
-
 setLang();
+
 </script>
 
 </body>
