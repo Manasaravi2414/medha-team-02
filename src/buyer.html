@@ -2,21 +2,94 @@
 <html>
 <body>
 
-<h2>Buyer App</h2>
+<h2>Buyer</h2>
 
-<button onclick="loadData()">Load Crops</button>
+<select id="lang" onchange="loadCrops()">
+  <option value="en">English</option>
+  <option value="te">Telugu</option>
+  <option value="hi">Hindi</option>
+</select>
+
+<button onclick="loadCrops()">Refresh</button>
 
 <div id="data"></div>
 
 <script>
-function loadData() {
-  fetch("http://localhost:3000/get-crops")
+let map = {};
+
+function loadCrops() {
+  const lang = document.getElementById("lang").value;
+
+  fetch(`http://localhost:3000/get-crops?lang=${lang}`)
     .then(res => res.json())
     .then(data => {
-      document.getElementById("data").innerHTML =
-        JSON.stringify(data);
+
+      let html = "";
+
+      data.forEach(item => {
+        html += `
+          <div style="border:1px solid black; padding:10px; margin:10px;">
+            <h3>${item.cropName}</h3>
+            <p>${item.quantityLabel}: ${item.quantity} ${item.unit}</p>
+            <p>${item.priceLabel}: ₹${item.price}</p>
+            <p>${item.dateLabel}: ${item.date}</p>
+
+            <button onclick="requestContact('${item.id}')">
+              ${item.requestText}
+            </button>
+
+            <button onclick="acceptRequest('${item.id}')">
+              ${item.contactText}
+            </button>
+
+            <button onclick="speak('${item.cropName}')">🔊</button>
+          </div>
+        `;
+      });
+
+      document.getElementById("data").innerHTML = html;
     });
 }
+
+function requestContact(id) {
+  fetch("http://localhost:3000/request", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ cropId: id })
+  })
+  .then(res => res.json())
+  .then(data => {
+    map[id] = data.requestId;
+    alert("Request ID: " + data.requestId);
+  });
+}
+
+function acceptRequest(id) {
+  fetch("http://localhost:3000/accept", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      requestId: map[id],
+      role: "buyer"
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.phone) {
+      alert("Farmer Contact: " + data.phone);
+    } else {
+      alert(data.message);
+    }
+  });
+}
+
+function speak(text) {
+  let msg = new SpeechSynthesisUtterance(text);
+  msg.lang = "en-US";
+  speechSynthesis.speak(msg);
+}
+
+loadCrops();
 </script>
 
 </body>
