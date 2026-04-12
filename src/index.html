@@ -1,33 +1,128 @@
 const express = require("express");
-const app = express();
 const cors = require("cors");
 
+const app = express();
 app.use(cors());
 app.use(express.json());
 
 let crops = [];
 let requests = [];
 
-// Add crop
+const translations = {
+  en: {
+    quantity: "Quantity",
+    price: "Price",
+    request: "Request",
+    contact: "Contact",
+    date: "Harvest Date",
+    crops: {
+      Rice: "Rice",
+      Wheat: "Wheat",
+      Maize: "Maize"
+    }
+  },
+  te: {
+    quantity: "పరిమాణం",
+    price: "ధర",
+    request: "అభ్యర్థించు",
+    contact: "సంప్రదించండి",
+    date: "పంట కోత తేదీ",
+    crops: {
+      Rice: "బియ్యం",
+      Wheat: "గోధుమ",
+      Maize: "మక్క"
+    }
+  },
+  hi: {
+    quantity: "मात्रा",
+    price: "कीमत",
+    request: "अनुरोध",
+    contact: "संपर्क करें",
+    date: "कटाई की तारीख",
+    crops: {
+      Rice: "चावल",
+      Wheat: "गेहूं",
+      Maize: "मक्का"
+    }
+  }
+};
+
+// ADD CROP
 app.post("/add-crop", (req, res) => {
-  let id = Date.now().toString();
-  crops.push({ id, ...req.body });
-  res.send("Added");
-});
-
-// Get crops
-app.get("/get-crops", (req, res) => {
-  res.json(crops);
-});
-
-// Request contact
-app.post("/request", (req, res) => {
-  requests.push({
+  const crop = {
     id: Date.now().toString(),
-    listingId: req.body.listingId,
-    status: "pending"
-  });
-  res.send("Request sent");
+    crop: req.body.crop,
+    quantity: req.body.quantity,
+    unit: req.body.unit || "kg",
+    price: req.body.price,
+    phone: req.body.phone,
+    date: req.body.date || "-"
+  };
+
+  crops.push(crop);
+  res.json({ message: "Crop added" });
+});
+
+// GET CROPS
+app.get("/get-crops", (req, res) => {
+  const lang = req.query.lang || "en";
+  const t = translations[lang] || translations.en;
+
+  const result = crops.map(c => ({
+    id: c.id,
+    cropName: t.crops[c.crop] || c.crop,
+    quantity: c.quantity,
+    unit: c.unit,
+    price: c.price,
+    date: c.date,
+    quantityLabel: t.quantity,
+    priceLabel: t.price,
+    requestText: t.request,
+    contactText: t.contact,
+    dateLabel: t.date
+  }));
+
+  res.json(result);
+});
+
+// REQUEST
+app.post("/request", (req, res) => {
+  const { cropId } = req.body;
+
+  const r = {
+    id: Date.now().toString(),
+    cropId,
+    farmerAccepted: false,
+    buyerAccepted: false
+  };
+
+  requests.push(r);
+  res.json({ requestId: r.id });
+});
+
+// ACCEPT
+app.post("/accept", (req, res) => {
+  const { requestId, role } = req.body;
+
+  const r = requests.find(x => x.id === requestId);
+  if (!r) return res.json({ message: "Request not found" });
+
+  if (role === "farmer") r.farmerAccepted = true;
+  if (role === "buyer") r.buyerAccepted = true;
+
+  if (r.farmerAccepted && r.buyerAccepted) {
+    const crop = crops.find(c => c.id === r.cropId);
+    return res.json({ phone: crop.phone });
+  }
+
+  res.json({ message: "Waiting for other side" });
+});
+
+// CLEAR (for demo)
+app.get("/clear", (req, res) => {
+  crops = [];
+  requests = [];
+  res.send("Data cleared");
 });
 
 app.listen(3000, () => console.log("Server running on port 3000"));
