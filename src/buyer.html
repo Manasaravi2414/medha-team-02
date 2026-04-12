@@ -2,20 +2,17 @@
 <html>
 <body>
 
-<h2>Buyer</h2>
+<h2>Buyer App</h2>
 
 <select id="lang" onchange="loadCrops()">
   <option value="en">English</option>
   <option value="te">Telugu</option>
   <option value="hi">Hindi</option>
-</select>
+</select><br><br>
 
-<button onclick="loadCrops()">Refresh</button>
-
-<div id="data"></div>
+<div id="list"></div>
 
 <script>
-let map = {};
 
 function loadCrops() {
   const lang = document.getElementById("lang").value;
@@ -23,35 +20,24 @@ function loadCrops() {
   fetch(`http://localhost:3000/get-crops?lang=${lang}`)
     .then(res => res.json())
     .then(data => {
-
       let html = "";
 
-      data.forEach(item => {
+      data.forEach(c => {
         html += `
           <div style="border:1px solid black; padding:10px; margin:10px;">
-            <h3>${item.cropName}</h3>
-            <p>${item.quantityLabel}: ${item.quantity} ${item.unit}</p>
-            <p>${item.priceLabel}: ₹${item.price}</p>
-            <p>${item.dateLabel}: ${item.date}</p>
-
-            <button onclick="requestContact('${item.id}')">
-              ${item.requestText}
-            </button>
-
-            <button onclick="acceptRequest('${item.id}')">
-              ${item.contactText}
-            </button>
-
-            <button onclick="speak('${item.cropName}')">🔊</button>
+            <b>${c.cropName}</b><br>
+            ${c.quantityLabel}: ${c.quantity}<br>
+            ${c.priceLabel}: ${c.price}<br>
+            <button onclick="requestCrop('${c.id}')">${c.requestText}</button>
           </div>
         `;
       });
 
-      document.getElementById("data").innerHTML = html;
+      document.getElementById("list").innerHTML = html;
     });
 }
 
-function requestContact(id) {
+function requestCrop(id) {
   fetch("http://localhost:3000/request", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
@@ -59,37 +45,12 @@ function requestContact(id) {
   })
   .then(res => res.json())
   .then(data => {
-    map[id] = data.requestId;
-    alert("Request ID: " + data.requestId);
+    alert("Request Sent! ID: " + data.requestId);
   });
-}
-
-function acceptRequest(id) {
-  fetch("http://localhost:3000/accept", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({
-      requestId: map[id],
-      role: "buyer"
-    })
-  })
-  .then(res => res.json())
-  .then(data => {
-    if (data.phone) {
-      alert("Farmer Contact: " + data.phone);
-    } else {
-      alert(data.message);
-    }
-  });
-}
-
-function speak(text) {
-  let msg = new SpeechSynthesisUtterance(text);
-  msg.lang = "en-US";
-  speechSynthesis.speak(msg);
 }
 
 loadCrops();
+
 </script>
 
 </body>
